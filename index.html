@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Articles - MySQL</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; background: #f4f6f9; }
+    h1 { color: #2c3e50; }
+    form { display: flex; gap: 10px; margin-bottom: 25px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    input { padding: 10px; border: 1px solid #ccc; border-radius: 5px; flex: 1; }
+    button { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .btn-add { background: #27ae60; color: white; }
+    .btn-edit { background: #f39c12; color: white; margin-right: 5px; }
+    .btn-del { background: #e74c3c; color: white; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #2c3e50; color: white; }
+  </style>
+</head>
+<body>
+
+  <h1>📦 Gestion des Articles (MySQL)</h1>
+
+  <!-- Formulaire d'ajout -->
+  <form id="form-article">
+    <input type="text" id="titre" placeholder="Nom de l'article" required>
+    <input type="number" id="prix" placeholder="Prix (FCFA)" required>
+    <button type="submit" class="btn-add">Ajouter</button>
+  </form>
+
+  <!-- Tableau d'affichage -->
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Titre</th>
+        <th>Prix (FCFA)</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="liste-articles"></tbody>
+  </table>
+
+  <script>
+    const listeEl = document.getElementById('liste-articles');
+    const formEl = document.getElementById('form-article');
+
+    // 1. CHARGER ET AFFICHER LES ARTICLES (GET)
+    async function chargerArticles() {
+      const reponse = await fetch('/articles');
+      const articles = await reponse.json();
+
+      listeEl.innerHTML = '';
+      articles.forEach(art => {
+        listeEl.innerHTML += `
+          <tr>
+            <td>${art.id}</td>
+            <td>${art.titre}</td>
+            <td>${art.prix.toLocaleString()} FCFA</td>
+            <td>
+              <button class="btn-edit" onclick="modifierArticle(${art.id}, '${art.titre}', ${art.prix})">Modifier</button>
+              <button class="btn-del" onclick="supprimerArticle(${art.id})">Supprimer</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // 2. AJOUTER UN ARTICLE (POST)
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const titre = document.getElementById('titre').value;
+      const prix = document.getElementById('prix').value;
+
+      await fetch('/articles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titre, prix: Number(prix) })
+      });
+
+      formEl.reset();
+      chargerArticles();
+    });
+
+    // 3. MODIFIER UN ARTICLE (PUT)
+    async function modifierArticle(id, ancienTitre, ancienPrix) {
+      const nouveauTitre = prompt('Nouveau titre :', ancienTitre);
+      const nouveauPrix = prompt('Nouveau prix :', ancienPrix);
+      if (!nouveauTitre || !nouveauPrix) return;
+
+      await fetch(`/articles/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titre: nouveauTitre, prix: Number(nouveauPrix) })
+      });
+
+      chargerArticles();
+    }
+
+    // 4. SUPPRIMER UN ARTICLE (DELETE)
+    async function supprimerArticle(id) {
+      if (!confirm('Supprimer cet article ?')) return;
+
+      await fetch(`/articles/${id}`, { method: 'DELETE' });
+      chargerArticles();
+    }
+
+    // Charger la liste dès l'ouverture de la page
+    chargerArticles();
+  </script>
+
+</body>
+</html>
